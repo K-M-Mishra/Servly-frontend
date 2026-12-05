@@ -224,16 +224,42 @@ for (const [city, zones] of Object.entries(demoZones)) {
 
 const workers = [...lucknowWorkers, ...delhiWorkers, ...additionalWorkers]
 
-export function getAvailableWorkers(city, area, scope) {
-  if (!area) return []
+/** Pre-indexed map of available workers keyed by `${city}::${area}` for O(1) area lookup. */
+const workersByLocality = new Map()
+for (const worker of workers) {
+  if (!worker.available) continue
+  const key = `${worker.city}::${worker.area}`
+  const list = workersByLocality.get(key)
+  if (list) {
+    list.push(worker)
+  } else {
+    workersByLocality.set(key, [worker])
+  }
+}
 
-  const allowedAreas = scope === 'local'
-    ? [area]
-    : cities[city][area]
+/**
+ * Returns available professionals serving the specified city and locality.
+ * @param {string} city
+ * @param {string} area
+ * @param {'local' | 'nearby'} scope
+ * @returns {Array<object>}
+ */
+export function getAvailableWorkers(city, area, scope = 'local') {
+  if (!city || !area || !cities[city] || !Object.hasOwn(cities[city], area)) {
+    return []
+  }
 
-  return workers.filter((worker) =>
-    worker.available &&
-    worker.city === city &&
-    allowedAreas.includes(worker.area)
-  )
+  const targetAreas = scope === 'local' ? [area] : cities[city][area]
+  if (!Array.isArray(targetAreas) || targetAreas.length === 0) {
+    return []
+  }
+
+  const results = []
+  for (const targetArea of targetAreas) {
+    const matches = workersByLocality.get(`${city}::${targetArea}`)
+    if (matches) {
+      results.push(...matches)
+    }
+  }
+  return results
 }

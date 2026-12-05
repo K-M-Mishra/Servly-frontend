@@ -23,7 +23,7 @@
   --ink: #f4f6fb;
   --ink-soft: #d2d8e6;
   --muted: #98a1b5;
-  --subtle: #7f889e;
+  --subtle: #8d96ab;
   --line: #232836;
   --line-strong: #333a4e;
 
@@ -62,7 +62,7 @@
   --ink: #0f172a;
   --ink-soft: #334155;
   --muted: #525e72;
-  --subtle: #64748b;
+  --subtle: #596478;
   --line: #e2e8f0;
   --line-strong: #cbd5e1;
 
@@ -125,6 +125,27 @@ select:focus-visible {
 
 main {
   padding-block: 40px 72px;
+}
+
+main:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -48px;
+  z-index: 60;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 700 13.5px/1 var(--sans);
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 12px;
 }
 
 /* ==========================================================================

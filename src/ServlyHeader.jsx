@@ -1,16 +1,16 @@
 import { useRef, useState } from 'react'
+import {
+  clearDemoUser,
+  isValidEmail,
+  readDemoUser,
+  sanitizeText,
+  writeDemoUser,
+} from './utils/storage'
 
-const sessionKey = 'servly-demo-user'
-
-function readUser() {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(sessionKey))
-    return typeof saved?.name === 'string' && saved.name.trim() ? saved : null
-  } catch {
-    return null
-  }
-}
-
+/**
+ * Sticky application header with brand mark, active locality pill, navigation,
+ * theme toggle, and accessible demo account modal.
+ */
 export default function ServlyHeader({
   onHome,
   onServices,
@@ -24,28 +24,36 @@ export default function ServlyHeader({
   onToggleTheme,
   page,
 }) {
-  const [user, setUser] = useState(readUser)
+  const [user, setUser] = useState(readDemoUser)
   const dialog = useRef(null)
 
   function login(event) {
     event.preventDefault()
     const form = event.currentTarget
-    const name = form.elements.fullName.value.trim()
-    const email = form.elements.email.value.trim()
+    const nameInput = form.elements.fullName
+    const emailInput = form.elements.email
+    const name = sanitizeText(nameInput.value, 60)
+    const email = sanitizeText(emailInput.value, 120)
+
     if (!name) {
-      form.elements.fullName.setCustomValidity('Enter your name.')
-      form.elements.fullName.reportValidity()
+      nameInput.setCustomValidity('Enter your name.')
+      nameInput.reportValidity()
       return
     }
-    const nextUser = { name, email }
-    try { sessionStorage.setItem(sessionKey, JSON.stringify(nextUser)) } catch {}
-    setUser(nextUser)
-    dialog.current.close()
+    if (!isValidEmail(email)) {
+      emailInput.setCustomValidity('Enter a valid email address.')
+      emailInput.reportValidity()
+      return
+    }
+
+    const nextUser = writeDemoUser({ name, email })
+    if (nextUser) setUser(nextUser)
+    dialog.current?.close?.()
     form.reset()
   }
 
   function logout() {
-    try { sessionStorage.removeItem(sessionKey) } catch {}
+    clearDemoUser()
     setUser(null)
   }
 
@@ -55,12 +63,16 @@ export default function ServlyHeader({
     <header className="servly-header">
       <div className="wrap header-row">
         <div className="header-left">
-          <button className="brand" onClick={onHome} aria-label="Servly home">
+          <button type="button" className="brand" onClick={onHome} aria-label="Servly home">
             Servly<span className="brand-dot">.</span>
           </button>
 
-          <button type="button" className="location-pill" onClick={onLocationClick}
-            title="Change city or locality">
+          <button
+            type="button"
+            className="location-pill"
+            onClick={onLocationClick}
+            title="Change city or locality"
+          >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
@@ -71,24 +83,28 @@ export default function ServlyHeader({
         </div>
 
         <nav className="main-nav" aria-label="Main navigation">
-          <button onClick={onHome} aria-current={page === 'home' ? 'page' : undefined}>
+          <button type="button" onClick={onHome} aria-current={page === 'home' ? 'page' : undefined}>
             Home
           </button>
-          <button onClick={onServices} aria-current={servicesActive ? 'page' : undefined}>
+          <button type="button" onClick={onServices} aria-current={servicesActive ? 'page' : undefined}>
             Services
           </button>
-          <button onClick={onBookings} aria-current={page === 'bookings' ? 'page' : undefined}>
+          <button type="button" onClick={onBookings} aria-current={page === 'bookings' ? 'page' : undefined}>
             Bookings{bookingCount > 0 && <span className="nav-count">{bookingCount}</span>}
           </button>
-          <button onClick={onAbout} aria-current={page === 'about' ? 'page' : undefined}>
+          <button type="button" onClick={onAbout} aria-current={page === 'about' ? 'page' : undefined}>
             About
           </button>
         </nav>
 
         <div className="account-area">
-          <button type="button" className="theme-toggle" onClick={onToggleTheme}
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
+            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          >
             {theme === 'dark' ? (
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -108,34 +124,57 @@ export default function ServlyHeader({
               <span className="user-name" title={user.name}>
                 {user.name.split(/\s+/)[0]}
               </span>
-              <button className="account-button" onClick={logout}>Log out</button>
+              <button type="button" className="account-button" onClick={logout}>Log out</button>
             </>
           ) : (
-            <button className="account-button" onClick={() => dialog.current.showModal()}>
+            <button
+              type="button"
+              className="account-button"
+              onClick={() => dialog.current?.showModal?.()}
+            >
               Log in
             </button>
           )}
         </div>
       </div>
 
-      <dialog ref={dialog} aria-labelledby="login-heading" className="login-dialog">
+      <dialog ref={dialog} aria-labelledby="login-heading" aria-modal="true" className="login-dialog">
         <div className="dialog-heading">
           <div>
             <span className="eyebrow">Demo account</span>
             <h2 id="login-heading">Log in to Servly</h2>
           </div>
-          <button type="button" className="close-dialog"
-            aria-label="Close login" onClick={() => dialog.current.close()}>×</button>
+          <button
+            type="button"
+            className="close-dialog"
+            aria-label="Close login"
+            onClick={() => dialog.current?.close?.()}
+          >
+            ×
+          </button>
         </div>
         <p className="login-note">Use a sample name and email to preview a signed-in session.</p>
         <form className="login-form" onSubmit={login}>
           <label>Your name
-            <input name="fullName" autoComplete="given-name" required maxLength={60}
-              placeholder="e.g. Krishna" onInput={(e) => e.target.setCustomValidity('')} />
+            <input
+              name="fullName"
+              autoComplete="given-name"
+              required
+              maxLength={60}
+              placeholder="e.g. Krishna"
+              onInput={(e) => e.target.setCustomValidity('')}
+            />
           </label>
           <label>Email address
-            <input name="email" type="email" autoComplete="email" required
-              placeholder="krishna@example.com" />
+            <input
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              maxLength={120}
+              placeholder="krishna@example.com"
+              onInput={(e) => e.target.setCustomValidity('')}
+            />
           </label>
           <button type="submit" className="action">Continue to demo</button>
         </form>
