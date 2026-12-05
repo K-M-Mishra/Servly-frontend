@@ -306,7 +306,7 @@ function App() {
               </div>
 
               <figure className="hero-frame card">
-                <img src="/images/home-services.jpg" alt="Two professionals cleaning a sunlit kitchen" />
+                <img src={`${import.meta.env.BASE_URL}images/home-services.jpg`} alt="Two professionals cleaning a sunlit kitchen" />
                 <figcaption className="hero-caption">
                   <span className="caption-title">Upfront visit pricing</span>
                   <span className="live-indicator">Active in {city}</span>
@@ -342,7 +342,7 @@ function App() {
             </section>
 
             <section className="rooms-banner card" aria-labelledby="rooms-heading">
-              <img src="/images/student-room.jpg" alt="Furnished room with single bed and study desk" />
+              <img src={`${import.meta.env.BASE_URL}images/student-room.jpg`} alt="Furnished room with single bed and study desk" />
               <div className="rooms-copy">
                 <span className="badge">Coming soon</span>
                 <h2 id="rooms-heading">Rooms for students &amp; families</h2>
